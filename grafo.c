@@ -411,6 +411,6 @@ int aresta_existe(Vertice* v, int v_destino){
     return (aux != NULL) ? 1 : 0;
 }
 
-int numero_vertices(Grafo* g) {
+int grafo_num_vertices(Grafo* g) {
     return g ? g->num_vertices : 0;
 }

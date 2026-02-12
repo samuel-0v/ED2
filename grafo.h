@@ -13,5 +13,5 @@ void grafo_imprimir_adjacencias(Grafo*);
 int grafo_dijkstra(Grafo* , int , int);
 int grafo_prim(Grafo* );
 
-int numero_vertices(Grafo* g);
+int grafo_num_vertices(Grafo* g);
 void grafo_liberar(Grafo* );

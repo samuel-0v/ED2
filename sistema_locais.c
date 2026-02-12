@@ -9,113 +9,285 @@ struct sistema_locais {
     int proximo_id;
 };
 
+// Funções auxiliares para mensagens padronizadas
+static void msg_erro( char* msg) {
+    printf("Erro: %s\n", msg);
+}
+
+static void msg_sucesso( char* msg) {
+    printf("%s\n", msg);
+}
+
+// Criação do sistema
 SistemaLocais* sistema_criar() {
     SistemaLocais* s = malloc(sizeof(SistemaLocais));
-    if (!s) return NULL;
+    if (!s){
+        msg_erro("Falha ao criar o sistema de locais.");
+        return NULL;
+    }
     s->abb = abb_criar();
     s->grafo = grafo_criar();
     s->proximo_id = 0;
+    if (!s->abb || !s->grafo) {
+        if (s->abb) abb_liberar(s->abb);
+        if (s->grafo) grafo_liberar(s->grafo);
+        free(s);
+        msg_erro("Falha ao criar o sistema de locais.");
+        return NULL;
+    }
+    msg_sucesso("Sistema de locais criado com sucesso.");
     return s;
 }
 
-void sistema_inserir_local(SistemaLocais* s, const char* nome) {
-    if (!s || !nome) return;
-    if (abb_buscar_id(s->abb, (char*)nome) != -1) return; 
-    abb_inserir(&s->abb, (char*)nome, s->proximo_id);
+// Inserção de local
+void sistema_inserir_local(SistemaLocais* s, char* nome) {
+    if (!s || !nome) {
+        msg_erro("Sistema ou nome do local é inválido.");
+        return;
+    }
+    if (abb_buscar_id_por_nome(*(s->abb), nome) != -1) {
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Local '%s' já existe.", nome);
+        msg_erro(buffer);
+        return;
+    }
+    abb_inserir(s->abb, nome, s->proximo_id);
     int resultado = grafo_inserir_vertice(s->grafo, s->proximo_id);
-    s->proximo_id++;
+
+    if (resultado){
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Local '%s' inserido com sucesso com ID %d.", nome, s->proximo_id);
+        msg_sucesso(buffer);
+        s->proximo_id++;
+    } else {
+        abb_remover(s->abb, nome);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Falha ao inserir o local '%s'.", nome);
+        msg_erro(buffer);
+    }
 }
 
-void sistema_inserir_caminho(SistemaLocais* s, const char* nome1, const char* nome2, float peso) {
-    if (!s || !nome1 || !nome2) return;
-    int id1 = abb_buscar_id(s->abb, (char*)nome1);
-    int id2 = abb_buscar_id(s->abb, (char*)nome2);
-    if (id1 == -1 || id2 == -1) return;
-    grafo_inserir_aresta(s->grafo, id1, id2, peso);
+// Inserção de caminho (aresta)
+void sistema_inserir_caminho(SistemaLocais* s,  char* nome1,  char* nome2, float peso) {
+    if (!s || !nome1 || !nome2) {
+        msg_erro("Sistema ou nomes dos locais são inválidos.");
+        return;
+    }
+
+    int id1 = abb_buscar_id_por_nome(*(s->abb), nome1);
+    int id2 = abb_buscar_id_por_nome(*(s->abb), nome2);
+    if (id1 == -1 || id2 == -1) {
+        msg_erro("Um ou ambos os locais não foram encontrados.");
+        return;
+    }
+
+    int resultado = grafo_inserir_aresta(s->grafo, id1, id2, peso);
+    char buffer[128];
+    if (resultado) {
+        snprintf(buffer, sizeof(buffer), "Caminho entre %s e %s inserido com sucesso.", nome1, nome2);
+        msg_sucesso(buffer);
+    } else {
+        snprintf(buffer, sizeof(buffer), "Falha ao inserir caminho entre %s e %s.", nome1, nome2);
+        msg_erro(buffer);
+    }
 }
 
+// Inserção de caminho por ID
 void sistema_inserir_caminho_por_id(SistemaLocais* s, int id1, int id2, float peso) {
-    if (!s || id1 < 0 || id2 < 0) return;
-    grafo_inserir_aresta(s->grafo, id1, id2, peso);
+    if (!s || id1 < 0 || id2 < 0) {
+        printf("Erro: Sistema ou IDs inválidos.\n");
+        return;
+    }
+    int resultado = grafo_inserir_aresta(s->grafo, id1, id2, peso);
+    if (resultado) {
+        printf("Caminho entre %s e %s inserido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    } else {
+        printf("Erro: Falha ao inserir caminho entre %s e %s.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    }
 }
 
-void sistema_remover_caminho(SistemaLocais* s, const char* nome1, const char* nome2) {
-    if (!s || !nome1 || !nome2) return;
-    int id1 = abb_buscar_id(s->abb, (char*)nome1);
-    int id2 = abb_buscar_id(s->abb, (char*)nome2);
-    if (id1 == -1 || id2 == -1) return;
-    grafo_remover_aresta(s->grafo, id1, id2);
+// Remoção de caminho (aresta)
+void sistema_remover_caminho(SistemaLocais* s,  char* nome1,  char* nome2) {
+    if (!s || !nome1 || !nome2){
+        printf("Erro: Sistema ou nomes dos locais são inválidos.\n");
+        return;
+    }
+    int id1 = abb_buscar_id_por_nome(*(s->abb), (char*)nome1);
+    int id2 = abb_buscar_id_por_nome(*(s->abb), (char*)nome2);
+    if (id1 == -1 || id2 == -1) {
+        printf("Erro: Um ou ambos os locais não foram encontrados.\n");
+        return;
+    }
+    int resultado = grafo_remover_aresta(s->grafo, id1, id2);
+    if(resultado) {
+        printf("Caminho entre %s e %s removido com sucesso.\n", nome1, nome2);
+    } else {
+        printf("Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.\n", nome1, nome2);
+    }
 }
 
+// Remoção de caminho (aresta) por ID
 void sistema_remover_caminho_por_id(SistemaLocais* s, int id1, int id2) {
-    if (!s || id1 < 0 || id2 < 0) return;
-    grafo_remover_aresta(s->grafo, id1, id2);
+    if (!s || id1 < 0 || id2 < 0){
+        printf("Erro: Sistema ou IDs inválidos.\n");
+        return;
+    }
+    int resultado = grafo_remover_aresta(s->grafo, id1, id2);
+    if(resultado) {
+        printf("Caminho entre %s e %s removido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    } else {
+        printf("Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    }
 }
 
-void sistema_remover_local(SistemaLocais* s, const char* nome) {
-    if (!s || !nome) return;
-    int id = abb_buscar_id(s->abb, (char*)nome);
-    if (id == -1) return;
-    grafo_remover_vertice(s->grafo, id);
-    // Remover do ABB não implementado (complexo)
+// Remoção de local (vértice) por nome
+void sistema_remover_local(SistemaLocais* s,  char* nome) {
+    if (!s || !nome){
+        printf("Erro: Sistema ou nome do local é inválido.\n");
+        return;
+    }
+    int id = abb_buscar_id_por_nome(*(s->abb), (char*)nome);
+    if (id == -1) {
+        printf("Erro: Local '%s' não encontrado.\n", nome);
+        return;
+    }
+    int resultado_grafo = grafo_remover_vertice(s->grafo, id);
+    int resultado_abb = abb_remover(s->abb, (char*)nome);
+    if(resultado_grafo && resultado_abb) {
+        printf("Local '%s' removido com sucesso.\n", nome);
+    } else {
+        printf("Falha ao remover local '%s'. Verifique se o local existe.\n", nome);
+    }
 }
+
+// Remoção de local (vértice) por ID
 void sistema_remover_local_por_id(SistemaLocais* s, int id) {
-    if (!s || id < 0) return;
-    grafo_remover_vertice(s->grafo, id);
-    // Remover do ABB não implementado (complexo)
+    if (!s || id < 0) {
+        printf("Erro: Sistema ou ID inválido.\n");
+        return;
+    }
+    int resultado_grafo = grafo_remover_vertice(s->grafo, id);
+    int resultado_abb = abb_remover(s->abb, (char*)abb_buscar_nome_por_id(*(s->abb), id));
+    if(resultado_grafo && resultado_abb) {
+        printf("Local com '%s' removido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id));
+    } else {
+        printf("Falha ao remover local com ID '%d'. Verifique se o local existe.\n", id);
+    }
 }
 
-int sistema_buscar_id(SistemaLocais* s, const char* nome) {
-    if (!s || !nome) return -1;
-    return abb_buscar_id(s->abb, (char*)nome);
+// Buscar ID por nome
+int sistema_buscar_id(SistemaLocais* s,  char* nome) {
+    if (!s || !nome) {
+        return -1;
+    }
+    int id = abb_buscar_id_por_nome(*(s->abb), (char*)nome);
+
+    return id;
 }
 
+// Buscar nome por ID
 char* sistema_buscar_nome(SistemaLocais* s, int id) {
-    if (!s) return NULL;
-    return abb_buscar_nome_por_id(s->abb, id);
+    if (!s) {
+        return NULL;
+    }
+    char* nome = abb_buscar_nome_por_id(*(s->abb), id);
+    if (!nome) {
+        return NULL;
+    } else {
+        return nome;
+    }
 }
 
-void sistema_liberar(SistemaLocais* s) {
-    if (!s) return;
-    abb_liberar(s->abb);
-    grafo_liberar(s->grafo);
-    free(s);
-}
-
+// Impressão dos locais cadastrados
 void sistema_imprimir_locais(SistemaLocais* s) {
-    if (!s) return;
+    if (!s){
+        printf("Erro: Sistema inválido.\n");
+        return;
+    }
     printf("Locais cadastrados:\n");
     abb_percurso_em_ordem(s->abb);
 }
 
+// Cálculo do menor caminho entre dois locais dijkstra
+void sistema_calcular_menor_caminho(SistemaLocais* s,  char* nome1,  char* nome2) {
+    if (!s || !nome1 || !nome2){
+        printf("Erro: Sistema ou nomes dos locais são inválidos.\n");
+        return;
+    }
+    if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
+        printf("Grafo vazio ou inexistente. Não é possível calcular o menor caminho.\n");
+        return;
+    }
+    int id1 = abb_buscar_id_por_nome(*(s->abb), (char*)nome1);
+    int id2 = abb_buscar_id_por_nome(*(s->abb), (char*)nome2);
+    if (id1 == -1 || id2 == -1){
+        printf("Erro: Um ou ambos os locais não foram encontrados.\n");
+        return;
+    }
 
+    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+
+    if(resultado) {
+        printf("Menor caminho de %s para %s calculado com sucesso.\n", nome1, nome2);
+    } else {
+        printf("Erro ao calcular o menor caminho de %s para %s. Verifique se os locais estão conectados.\n", nome1, nome2);
+    }
+}
+
+// Cálculo da AGM do grafo
+void sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
+    if (!s || id1 < 0 || id2 < 0) {
+        printf("Erro: Sistema ou IDs inválidos.\n");
+        return;
+    }
+
+    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+
+    if(resultado) {
+        printf("Menor caminho de %s para %s calculado com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    } else {
+        printf("Erro ao calcular o menor caminho de %s para %s. Verifique se os locais estão conectados.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    }
+}
+
+// Cálculo da AGM do grafo
+void sistema_calcular_agm(SistemaLocais* s) {
+    if (!s) {
+        printf("Erro: Sistema inválido.\n");
+        return;
+    }
+     if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
+        printf("Grafo vazio ou inexistente. Não é possível calcular a AGM.\n");
+        return;
+    }
+
+    int resultado = grafo_prim(s->grafo);
+    if (!resultado) {
+        printf("Erro ao calcular a AGM.\n");
+        return;
+    }
+}
+
+// Impressão do mapa (grafo)
 void sistema_imprimir_mapa(SistemaLocais* s) {
-    if (!s) return;
+    if (!s) {
+        printf("Erro: Sistema inválido.\n");
+        return;
+    }
+    if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
+        printf("Grafo vazio ou inexistente. Não há adjacências para exibir.\n");
+        return;
+    }
     grafo_imprimir_adjacencias(s->grafo);
 }
 
-int sistema_calcular_menor_caminho(SistemaLocais* s, const char* nome1, const char* nome2) {
-    if (!s || !nome1 || !nome2) return 0;
-    int id1 = abb_buscar_id(s->abb, (char*)nome1);
-    int id2 = abb_buscar_id(s->abb, (char*)nome2);
-    if (id1 == -1 || id2 == -1) return 0;
-
-    int resultado = grafo_dijkstra(s->grafo, id1, id2);
-
-    return resultado;
+// Liberação do sistema
+void sistema_liberar(SistemaLocais* s) {
+    if (!s){
+        printf("Erro: Sistema já liberado.\n");
+        return;
+    }
+    abb_liberar(s->abb);
+    grafo_liberar(s->grafo);
+    free(s);
 }
-
-int sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
-    if (!s || id1 < 0 || id2 < 0) return 0;
-
-    int resultado = grafo_dijkstra(s->grafo, id1, id2);
-    
-    return resultado;
-}
-
-int sistema_calcular_agm(SistemaLocais* s) {
-    if (!s) return 0;
-    return grafo_prim(s->grafo);
-}
-
-

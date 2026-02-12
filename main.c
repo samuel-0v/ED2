@@ -44,7 +44,7 @@ void ler_arquivo(SistemaLocais* sistema) {
             char* nome1 = sistema_buscar_nome(sistema, v1);
             char* nome2 = sistema_buscar_nome(sistema, v2);
             if (nome1 && nome2)
-                sistema_inserir_aresta(sistema, nome1, nome2, peso);
+                sistema_inserir_caminho(sistema, nome1, nome2, peso);
         }
     }
 
@@ -71,11 +71,7 @@ int main() {
                 printf("Digite o nome do local: ");
                 char busca_nome[100];
                 scanf("%s", busca_nome);
-                int id_encontrado = sistema_buscar_id(sistema, busca_nome);
-                if (id_encontrado != -1)
-                    printf("Local encontrado! ID correspondente: %d\n", id_encontrado);
-                else
-                    printf("Aviso: Local '%s' nao encontrado.\n", busca_nome);
+                sistema_buscar_id(sistema, busca_nome);
                 break;
 
             case 3:
@@ -89,23 +85,18 @@ int main() {
                 printf("Digite o local de ORIGEM: ");
                 char nome_origem[100];
                 scanf("%s", nome_origem);
-                int id_origem = sistema_buscar_id(sistema, nome_origem);
 
                 printf("Digite o local de DESTINO: ");
                 char nome_destino[100];
                 scanf("%s", nome_destino);
-                int id_destino = sistema_buscar_id(sistema, nome_destino);
 
-                if (id_origem != -1 && id_destino != -1) {
-                    printf("\nCalculando a menor rota de %s para %s...\n", nome_origem, nome_destino);
-                    sistema_calcular_menor_caminho(sistema, nome_origem, nome_destino);
-                }
+                sistema_calcular_menor_caminho(sistema, nome_origem, nome_destino);
                 break;
 
             case 5:
                 //5. Exibir todas as rotas diretas (Grafo)
                 printf("\n--- Rotas Diretas (Grafo) ---\n");
-                sistema_imprimir_grafo(sistema);
+                sistema_imprimir_mapa(sistema);
                 break;
 
             case 6:
