@@ -11,6 +11,10 @@ int main() {
         if (scanf("%d", &opcao) != 1) break;
 
         switch (opcao) {
+            case 0:
+                printf("\n  Encerrando o programa. Ate logo!\n");
+                sistema_liberar(sistema);
+                break;
             case 1:
                 printf("\n  Carregando dados do arquivo...\n");
                 ler_arquivo(sistema, "dados.txt");
@@ -53,16 +57,14 @@ int main() {
             case 6:
                 sistema_calcular_agm(sistema);
                 break;
-
             case 7:
-                printf("\n  Encerrando o programa. Ate logo!\n");
-                sistema_liberar(sistema);
+                menu_expandido(sistema);
                 break;
 
             default:
-                printf("\n  Opcao invalida! Escolha entre 1 e 7.\n");
+                printf("\n  Opcao invalida! Escolha entre 0 e 7.\n");
         }
-    } while (opcao != 7);
+    } while (opcao != 0);
 
     return 0;
 }

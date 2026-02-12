@@ -327,9 +327,198 @@ void exibir_menu() {
     printf("  [4] Buscar menor rota entre dois locais\n");
     printf("  [5] Exibir todas as rotas diretas\n");
     printf("  [6] Arvore Geradora Minima (AGM)\n");
-    printf("  [7] Encerrar o programa\n");
+    printf("  [7] Expandir menu\n");
+    printf("  [0] Encerrar o programa\n");
     printf("========================================\n");
     printf("  Escolha uma opcao: ");
+}
+
+// Função para exibir o menu expandido
+void exibir_menu_expandido() {
+    printf("\n+--------------------------------------+\n");
+    printf("|          MENU EXPANDIDO              |\n");
+    printf("+--------------------------------------+\n");
+    printf("  [1]  Inserir local\n");
+    printf("  [2]  Remover local (por nome)\n");
+    printf("  [3]  Remover local (por ID)\n");
+    printf("  [4]  Inserir caminho (por nome)\n");
+    printf("  [5]  Inserir caminho (por ID)\n");
+    printf("  [6]  Remover caminho (por nome)\n");
+    printf("  [7]  Remover caminho (por ID)\n");
+    printf("  [8]  Buscar ID por nome\n");
+    printf("  [9]  Buscar nome por ID\n");
+    printf("  [10] Menor caminho por ID\n");
+    printf("  [11] Exibir todas as rotas diretas\n");
+    printf("  [12] Arvore Geradora Minima (AGM)\n");
+    printf("  [0]  Voltar ao menu principal\n");
+    printf("+--------------------------------------+\n");
+    printf("  Escolha uma opcao: ");
+}
+
+// Loop do menu expandido
+int menu_expandido(SistemaLocais* s) {
+    int sub;
+    do {
+        exibir_menu_expandido();
+        if (scanf("%d", &sub) != 1) {
+            while (getchar() != '\n');
+            printf("\n  Entrada invalida.\n");
+            continue;
+        }
+
+        switch (sub) {
+            case 1: {
+                printf("\n  Nome do local: ");
+                char nome[100];
+                scanf("%s", nome);
+                sistema_inserir_local(s, nome);
+                break;
+            }
+            case 2: {
+                printf("\n  Nome do local a remover: ");
+                char nome[100];
+                scanf("%s", nome);
+                sistema_remover_local(s, nome);
+                break;
+            }
+            case 3: {
+                printf("\n  ID do local a remover: ");
+                int id;
+                if (scanf("%d", &id) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                sistema_remover_local_por_id(s, id);
+                break;
+            }
+            case 4: {
+                printf("\n  Nome do local de ORIGEM:  ");
+                char n1[100];
+                scanf("%s", n1);
+                printf("  Nome do local de DESTINO: ");
+                char n2[100];
+                scanf("%s", n2);
+                printf("  Peso (distancia): ");
+                float peso;
+                if (scanf("%f", &peso) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                sistema_inserir_caminho(s, n1, n2, peso);
+                break;
+            }
+            case 5: {
+                printf("\n  ID de ORIGEM:  ");
+                int id1, id2;
+                if (scanf("%d", &id1) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                printf("  ID de DESTINO: ");
+                if (scanf("%d", &id2) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                printf("  Peso (distancia): ");
+                float peso;
+                if (scanf("%f", &peso) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                sistema_inserir_caminho_por_id(s, id1, id2, peso);
+                break;
+            }
+            case 6: {
+                printf("\n  Nome do local de ORIGEM:  ");
+                char n1[100];
+                scanf("%s", n1);
+                printf("  Nome do local de DESTINO: ");
+                char n2[100];
+                scanf("%s", n2);
+                sistema_remover_caminho(s, n1, n2);
+                break;
+            }
+            case 7: {
+                printf("\n  ID de ORIGEM:  ");
+                int id1, id2;
+                if (scanf("%d", &id1) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                printf("  ID de DESTINO: ");
+                if (scanf("%d", &id2) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                sistema_remover_caminho_por_id(s, id1, id2);
+                break;
+            }
+            case 8: {
+                printf("\n  Nome do local: ");
+                char nome[100];
+                scanf("%s", nome);
+                int id = sistema_buscar_id(s, nome);
+                if (id == -1)
+                    printf("  Local '%s' nao encontrado.\n", nome);
+                else
+                    printf("  %-20s  ID: %d\n", nome, id);
+                break;
+            }
+            case 9: {
+                printf("\n  ID do local: ");
+                int id;
+                if (scanf("%d", &id) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                char* nome = sistema_buscar_nome(s, id);
+                if (!nome)
+                    printf("  Local com ID %d nao encontrado.\n", id);
+                else
+                    printf("  ID %-5d  Nome: %s\n", id, nome);
+                break;
+            }
+            case 10: {
+                printf("\n  ID de ORIGEM:  ");
+                int id1, id2;
+                if (scanf("%d", &id1) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                printf("  ID de DESTINO: ");
+                if (scanf("%d", &id2) != 1) {
+                    while (getchar() != '\n');
+                    printf("  Entrada invalida.\n");
+                    break;
+                }
+                sistema_calcular_menor_caminho_por_id(s, id1, id2);
+                break;
+            }
+            case 11:
+                sistema_imprimir_mapa(s);
+                break;
+
+            case 12:
+                sistema_calcular_agm(s);
+                break;
+            case 0:
+                printf("\n  Voltando ao menu principal...\n");
+                break;
+            default:
+                printf("\n  Opcao invalida! Escolha entre 0 e 10.\n");
+        }
+    } while (sub != 0);
+
+    return 0;
 }
 
 
