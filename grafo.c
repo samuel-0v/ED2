@@ -188,28 +188,36 @@ int grafo_remover_vertice(Grafo* g, int v) {
     return 1;
 }
 
-void grafo_imprimir_adjacencias(Grafo* g) {
+void grafo_imprimir_adjacencias(Grafo* g, char** nomes, int max_nomes) {
     if (!g || g->vertices == NULL) {
         printf("Grafo vazio ou inexistente.\n");
         return;
     }
 
-    printf("\n--- LISTAS DE ADJACENCIA ---\n");
+    printf("\n========================================\n");
+    printf("         ROTAS DIRETAS (GRAFO)          \n");
+    printf("========================================\n\n");
     Vertice* v = g->vertices;
     while (v != NULL) {
-        printf("Local [%d]: ", v->id);
+        const char* nome_v = (nomes && v->id < max_nomes && nomes[v->id]) ? nomes[v->id] : "???";
+        printf("  [%s] (ID: %d)\n", nome_v, v->id);
         Aresta* a = v->arestas;
+        if (!a) {
+            printf("     (sem conexoes)\n");
+        }
         while (a != NULL) {
-            printf("-> %d (Custo: %.1f) ", a->id_destino, a->peso);
+            const char* nome_dest = (nomes && a->id_destino < max_nomes && nomes[a->id_destino]) ? nomes[a->id_destino] : "???";
+            printf("     |-- %.1f km --> %s\n", a->peso, nome_dest);
             a = a->prox;
         }
         printf("\n");
         v = v->prox;
     }
+    printf("========================================\n");
 }
 
 // Algoritmo de Dijkstra para o menor caminho
-int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
+int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id, char** nomes, int max_nomes) {
     if (!g || inicio_id < 0 || destino_id < 0) return 0;
 
     int m = g->maior_id + 1; 
@@ -233,7 +241,6 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
 
     dist[inicio_id] = 0;
 
-    int visitados = 0;
     for (int i = 0; i < m; i++) {
         int u = -1;
         float min = FLT_MAX;
@@ -247,10 +254,8 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
 
         if (u == -1 || u == destino_id) break;
         visitado[u] = 1;
-        visitados++;
 
-        int u_id = u; 
-        Vertice* vtx = vertice_buscar(g, u_id);
+        Vertice* vtx = vertice_buscar(g, u);
         if (!vtx) continue;
 
         Aresta* adj = vtx->arestas;
@@ -265,22 +270,49 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
     }
 
     if (dist[destino_id] == FLT_MAX) {
+        printf("\n  Nao existe caminho entre os locais informados.\n");
         free(dist);
         free(ant);
         free(visitado);
         return 0;
     } else {
-
-        int caminho_temp[visitados];
+        int* caminho_temp = malloc(m * sizeof(int));
+        if (!caminho_temp) {
+            free(dist); free(ant); free(visitado);
+            return 0;
+        }
         int count = 0;
         for (int v = destino_id; v != -1; v = ant[v]) {
             caminho_temp[count++] = v;
         }
-        printf("Menor caminho de %d para %d (Custo total: %.2f): ", inicio_id, destino_id, dist[destino_id]);
+
+        const char* nome_orig = (nomes && inicio_id < max_nomes && nomes[inicio_id]) ? nomes[inicio_id] : "???";
+        const char* nome_dest = (nomes && destino_id < max_nomes && nomes[destino_id]) ? nomes[destino_id] : "???";
+
+        printf("\n========================================\n");
+        printf("       MENOR CAMINHO (Dijkstra)         \n");
+        printf("========================================\n");
+        printf("  Origem:  %s\n", nome_orig);
+        printf("  Destino: %s\n", nome_dest);
+        printf("----------------------------------------\n");
+        printf("  Rota encontrada:\n\n");
+
         for (int i = count - 1; i >= 0; i--) {
-            printf("%d ", caminho_temp[i]);
+            int id = caminho_temp[i];
+            const char* nome_id = (nomes && id < max_nomes && nomes[id]) ? nomes[id] : "???";
+            printf("    %s\n", nome_id);
+            if (i > 0) {
+                float custo_trecho = dist[caminho_temp[i - 1]] - dist[caminho_temp[i]];
+                printf("      | %.2f km\n", custo_trecho);
+                printf("      v\n");
+            }
         }
-        printf("\n");
+
+        printf("\n----------------------------------------\n");
+        printf("  Custo Total: %.2f km\n", dist[destino_id]);
+        printf("========================================\n");
+
+        free(caminho_temp);
     }
 
     free(dist);
@@ -290,7 +322,7 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
     return 1;
 }
 
-int grafo_prim(Grafo* g) {
+int grafo_prim(Grafo* g, char** nomes, int max_nomes) {
     if (!g || g->num_vertices == 0) {
         printf("Grafo vazio ou inexistente.\n");
         return 0;
@@ -317,13 +349,12 @@ int grafo_prim(Grafo* g) {
         primeiro = 1;
         Vertice* v = g->vertices;
         while (v) {
-            int v_idx = v->id; // usando o ID diretamente como índice
-            if (pai[v_idx] != -1) { // vértice já inserido
+            int v_idx = v->id;
+            if (pai[v_idx] != -1) {
                 Aresta* a = v->arestas;
                 while (a) {
-                    //int vizinho_idx = id_para_indice(g, a->id_destino);
-                    int vizinho_idx = a->id_destino; // usando o ID diretamente como índice
-                    if (vizinho_idx != -1 && pai[vizinho_idx] == -1) { // não inserido
+                    int vizinho_idx = a->id_destino;
+                    if (vizinho_idx != -1 && pai[vizinho_idx] == -1) {
                         if (primeiro) {
                             primeiro = 0;
                             menorPeso = a->peso;
@@ -340,21 +371,35 @@ int grafo_prim(Grafo* g) {
             }
             v = v->prox;
         }
-        if (primeiro) break; // grafo desconexo ou todos os vértices inseridos
+        if (primeiro) break;
 
         pai[dest] = orig;
         dist[dest] = menorPeso;
     }
 
     double custo_total = 0;
-    printf("Arvore Geradora Minima (Prim):\n");
+    int num_arestas = 0;
+
+    printf("\n========================================\n");
+    printf("    ARVORE GERADORA MINIMA (Prim)       \n");
+    printf("========================================\n\n");
+    printf("  %-3s  %-20s  %-20s  %s\n", "No.", "Origem", "Destino", "Custo");
+    printf("  ---  --------------------  --------------------  ------\n");
+
     for (i = 0; i < NV; i++) {
-        if (pai[i] != -1 && pai[i] != i) { // ignora o vértice inicial e os não conectados
-            printf("Aresta: %d - %d | Peso: %.2f\n", pai[i], i, dist[i]);
+        if (pai[i] != -1 && pai[i] != i) {
+            num_arestas++;
+            const char* nome_orig = (nomes && pai[i] < max_nomes && nomes[pai[i]]) ? nomes[pai[i]] : "???";
+            const char* nome_dest = (nomes && i < max_nomes && nomes[i]) ? nomes[i] : "???";
+            printf("  %-3d  %-20s  %-20s  %.2f\n", num_arestas, nome_orig, nome_dest, dist[i]);
             custo_total += dist[i];
         }
     }
-    printf("Custo Total da AGM: %.2f\n", custo_total);
+
+    printf("\n----------------------------------------\n");
+    printf("  Arestas na AGM: %d\n", num_arestas);
+    printf("  Custo Total:    %.2f km\n", custo_total);
+    printf("========================================\n");
 
     free(dist);
     free(pai);

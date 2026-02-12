@@ -18,6 +18,18 @@ static void msg_sucesso( char* msg) {
     printf("%s\n", msg);
 }
 
+// Constroi array de nomes indexado por ID (para exibição)
+static char** construir_mapa_nomes(SistemaLocais* s, int* tam) {
+    *tam = s->proximo_id;
+    if (*tam <= 0) return NULL;
+    char** mapa = malloc(*tam * sizeof(char*));
+    if (!mapa) return NULL;
+    for (int i = 0; i < *tam; i++) {
+        mapa[i] = abb_buscar_nome_por_id(*(s->abb), i);
+    }
+    return mapa;
+}
+
 // Criação do sistema
 SistemaLocais* sistema_criar() {
     SistemaLocais* s = malloc(sizeof(SistemaLocais));
@@ -204,8 +216,11 @@ void sistema_imprimir_locais(SistemaLocais* s) {
         printf("Erro: Sistema inválido.\n");
         return;
     }
-    printf("Locais cadastrados:\n");
+    printf("\n========================================\n");
+    printf("     LOCAIS CADASTRADOS (Alfabetico)    \n");
+    printf("========================================\n\n");
     abb_percurso_em_ordem(s->abb);
+    printf("\n========================================\n");
 }
 
 // Cálculo do menor caminho entre dois locais dijkstra
@@ -225,28 +240,30 @@ void sistema_calcular_menor_caminho(SistemaLocais* s,  char* nome1,  char* nome2
         return;
     }
 
-    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+    int tam;
+    char** mapa = construir_mapa_nomes(s, &tam);
+    int resultado = grafo_dijkstra(s->grafo, id1, id2, mapa, tam);
+    free(mapa);
 
-    if(resultado) {
-        printf("Menor caminho de %s para %s calculado com sucesso.\n", nome1, nome2);
-    } else {
-        printf("Erro ao calcular o menor caminho de %s para %s. Verifique se os locais estão conectados.\n", nome1, nome2);
+    if(!resultado) {
+        printf("  Nao foi possivel encontrar rota de %s para %s.\n", nome1, nome2);
     }
 }
 
-// Cálculo da AGM do grafo
+// Cálculo do menor caminho por ID
 void sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
     if (!s || id1 < 0 || id2 < 0) {
         printf("Erro: Sistema ou IDs inválidos.\n");
         return;
     }
 
-    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+    int tam;
+    char** mapa = construir_mapa_nomes(s, &tam);
+    int resultado = grafo_dijkstra(s->grafo, id1, id2, mapa, tam);
+    free(mapa);
 
-    if(resultado) {
-        printf("Menor caminho de %s para %s calculado com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
-    } else {
-        printf("Erro ao calcular o menor caminho de %s para %s. Verifique se os locais estão conectados.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+    if(!resultado) {
+        printf("  Nao foi possivel encontrar rota entre os IDs %d e %d.\n", id1, id2);
     }
 }
 
@@ -261,9 +278,13 @@ void sistema_calcular_agm(SistemaLocais* s) {
         return;
     }
 
-    int resultado = grafo_prim(s->grafo);
+    int tam;
+    char** mapa = construir_mapa_nomes(s, &tam);
+    int resultado = grafo_prim(s->grafo, mapa, tam);
+    free(mapa);
+
     if (!resultado) {
-        printf("Erro ao calcular a AGM.\n");
+        printf("  Erro ao calcular a AGM.\n");
         return;
     }
 }
@@ -278,7 +299,10 @@ void sistema_imprimir_mapa(SistemaLocais* s) {
         printf("Grafo vazio ou inexistente. Não há adjacências para exibir.\n");
         return;
     }
-    grafo_imprimir_adjacencias(s->grafo);
+    int tam;
+    char** mapa = construir_mapa_nomes(s, &tam);
+    grafo_imprimir_adjacencias(s->grafo, mapa, tam);
+    free(mapa);
 }
 
 // Liberação do sistema
@@ -294,15 +318,18 @@ void sistema_liberar(SistemaLocais* s) {
 
 // Função para exibir o menu principal
 void exibir_menu() {
-    printf("\n--- SISTEMA DE ROTAS URBANAS (Uberlândia) ---\n");
-    printf("1. Ler arquivo de entrada\n");
-    printf("2. Buscar local pelo nome\n");
-    printf("3. Listar todos os locais (Ordem Alfabetica)\n");
-    printf("4. Buscar menor rota entre dois locais\n");
-    printf("5. Exibir todas as rotas diretas (Grafo)\n");
-    printf("6. Rota de menor custo (Arvore Geradora Minima)\n");
-    printf("7. Encerrar o programa\n");
-    printf("Escolha: ");
+    printf("\n========================================\n");
+    printf("   SISTEMA DE ROTAS URBANAS (Uberlandia)\n");
+    printf("========================================\n");
+    printf("  [1] Ler arquivo de entrada\n");
+    printf("  [2] Buscar local pelo nome\n");
+    printf("  [3] Listar todos os locais\n");
+    printf("  [4] Buscar menor rota entre dois locais\n");
+    printf("  [5] Exibir todas as rotas diretas\n");
+    printf("  [6] Arvore Geradora Minima (AGM)\n");
+    printf("  [7] Encerrar o programa\n");
+    printf("========================================\n");
+    printf("  Escolha uma opcao: ");
 }
 
 

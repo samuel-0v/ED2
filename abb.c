@@ -154,7 +154,7 @@ int abb_buscar_id_por_nome(ABB raiz, char* nome){
 void abb_percurso_em_ordem(ABB* raiz) {
     if (raiz != NULL && *raiz != NULL) {
         abb_percurso_em_ordem(&((*raiz)->esq));
-        printf("Local: %s (ID: %d)\n", (*raiz)->nome, (*raiz)->id);
+        printf("    %-25s (ID: %d)\n", (*raiz)->nome, (*raiz)->id);
         abb_percurso_em_ordem(&((*raiz)->dir));
     }
 }
