@@ -119,7 +119,7 @@ int grafo_remover_aresta(Grafo* g, int v1, int v2) {
             else vtc1->arestas = aux->prox;
             free(aux);
             removido1 = 1;
-            break; // aresta removida
+            break; 
         }
         ant = aux;
         aux = aux->prox;
@@ -135,7 +135,7 @@ int grafo_remover_aresta(Grafo* g, int v1, int v2) {
             else vtc2->arestas = aux->prox;
             free(aux);
             removido2 = 1;
-            break; // aresta removida
+            break;
         }
         ant = aux;
         aux = aux->prox;
@@ -151,37 +151,29 @@ int grafo_remover_vertice(Grafo* g, int v) {
     Vertice* atual = g->vertices;
     Vertice* anterior = NULL;
 
-    // Procurar o vértice na lista
     while (atual && atual->id != v) {
         anterior = atual;
         atual = atual->prox;
     }
 
-    // Vértice não encontrado
     if (!atual) return 0;
 
-
-    // Remover todas as arestas ligadas a esse vértice
     Aresta* a = atual->arestas;
     while (a) {
         int destino = a->id_destino;
 
-        a = a->prox; // avança antes de remover
+        a = a->prox;
         grafo_remover_aresta(g, v, destino);
     }
 
-    // Remover o vértice da lista de vértices
     if (anterior)
         anterior->prox = atual->prox;
     else
         g->vertices = atual->prox;
 
-
-    // Liberar memória do vértice
     free(atual);
     g->num_vertices--;
     if(v == g->maior_id) {
-        // Atualiza maior_id
         int novo_maior = -1;
         Vertice* aux = g->vertices;
         while (aux) {
@@ -196,7 +188,6 @@ int grafo_remover_vertice(Grafo* g, int v) {
     return 1;
 }
 
-// Exibição das listas de adjacências (Item 5 do menu)
 void grafo_imprimir_adjacencias(Grafo* g) {
     if (!g || g->vertices == NULL) {
         printf("Grafo vazio ou inexistente.\n");
@@ -221,8 +212,6 @@ void grafo_imprimir_adjacencias(Grafo* g) {
 int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
     if (!g || inicio_id < 0 || destino_id < 0) return 0;
 
-
-    int n = g->num_vertices;
     int m = g->maior_id + 1; 
 
     float* dist = malloc(m * sizeof(float));
@@ -244,11 +233,11 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
 
     dist[inicio_id] = 0;
 
+    int visitados = 0;
     for (int i = 0; i < m; i++) {
         int u = -1;
         float min = FLT_MAX;
 
-        // Seleciona vértice não visitado com menor distância
         for (int v = 0; v < m; v++) {
             if (!visitado[v] && dist[v] < min) {
                 min = dist[v];
@@ -256,8 +245,9 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
             }
         }
 
-        if (u == -1) break; // todos visitados ou inacessíveis
+        if (u == -1 || u == destino_id) break;
         visitado[u] = 1;
+        visitados++;
 
         int u_id = u; 
         Vertice* vtx = vertice_buscar(g, u_id);
@@ -265,37 +255,32 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id) {
 
         Aresta* adj = vtx->arestas;
         while (adj) {
-            int v_idx = adj->id_destino; // usando o ID diretamente como índice
+            int v_idx = adj->id_destino; 
             if (v_idx != -1 && dist[u] + adj->peso < dist[v_idx]) {
                 dist[v_idx] = dist[u] + adj->peso;
-                ant[v_idx] = u; // guarda o índice do antecessor
+                ant[v_idx] = u;
             }
             adj = adj->prox;
         }
     }
 
-    int dest_idx = destino_id;
-    if (dist[dest_idx] == FLT_MAX) {
-        printf("Nao ha caminho entre %d e %d.\n", inicio_id, destino_id);
+    if (dist[destino_id] == FLT_MAX) {
+        free(dist);
+        free(ant);
+        free(visitado);
+        return 0;
     } else {
-        printf("Custo da Rota: %.2f\n", dist[dest_idx]);
-        printf("Caminho (IDs): ");
 
-        // Imprime caminho do destino até o início usando ant[]
-        int *caminho = malloc(n * sizeof(int));
-        if (!caminho) {
-            free(dist);
-            free(ant);
-            free(visitado);
-            return 0;
+        int caminho_temp[visitados];
+        int count = 0;
+        for (int v = destino_id; v != -1; v = ant[v]) {
+            caminho_temp[count++] = v;
         }
-        int k = 0;
-        for (int i = dest_idx; i != -1; i = ant[i]) {
-            caminho[k++] = i;
+        printf("Menor caminho de %d para %d (Custo total: %.2f): ", inicio_id, destino_id, dist[destino_id]);
+        for (int i = count - 1; i >= 0; i--) {
+            printf("%d ", caminho_temp[i]);
         }
-        for (int i = k-1; i >= 0; i--) printf("%d ", caminho[i]);
         printf("\n");
-        free(caminho);
     }
 
     free(dist);
@@ -324,12 +309,10 @@ int grafo_prim(Grafo* g) {
 
     for (i = 0; i < NV; i++) {
         pai[i] = -1;
-        dist[i] = 0;
     }
 
-    pai[5] = 5; 
+    pai[g->vertices->id] = g->vertices->id; 
 
-    i = 0;//indice par pai e dist do vértice inicial (ID 5)
     while (1) {
         primeiro = 1;
         Vertice* v = g->vertices;
@@ -358,11 +341,9 @@ int grafo_prim(Grafo* g) {
             v = v->prox;
         }
         if (primeiro) break; // grafo desconexo ou todos os vértices inseridos
-        //pai[dest] = orig;
-        //dist[dest] = menorPeso;
+
         pai[dest] = orig;
         dist[dest] = menorPeso;
-        i++;
     }
 
     double custo_total = 0;
@@ -428,4 +409,8 @@ int aresta_existe(Vertice* v, int v_destino){
     }
 
     return (aux != NULL) ? 1 : 0;
+}
+
+int numero_vertices(Grafo* g) {
+    return g ? g->num_vertices : 0;
 }

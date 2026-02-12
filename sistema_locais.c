@@ -20,13 +20,13 @@ SistemaLocais* sistema_criar() {
 
 void sistema_inserir_local(SistemaLocais* s, const char* nome) {
     if (!s || !nome) return;
-    if (abb_buscar_id(s->abb, (char*)nome) != -1) return; // já existe
+    if (abb_buscar_id(s->abb, (char*)nome) != -1) return; 
     abb_inserir(&s->abb, (char*)nome, s->proximo_id);
-    grafo_inserir_vertice(s->grafo, s->proximo_id);
+    int resultado = grafo_inserir_vertice(s->grafo, s->proximo_id);
     s->proximo_id++;
 }
 
-void sistema_inserir_aresta(SistemaLocais* s, const char* nome1, const char* nome2, float peso) {
+void sistema_inserir_caminho(SistemaLocais* s, const char* nome1, const char* nome2, float peso) {
     if (!s || !nome1 || !nome2) return;
     int id1 = abb_buscar_id(s->abb, (char*)nome1);
     int id2 = abb_buscar_id(s->abb, (char*)nome2);
@@ -34,12 +34,12 @@ void sistema_inserir_aresta(SistemaLocais* s, const char* nome1, const char* nom
     grafo_inserir_aresta(s->grafo, id1, id2, peso);
 }
 
-void sistema_inserir_aresta_por_id(SistemaLocais* s, int id1, int id2, float peso) {
+void sistema_inserir_caminho_por_id(SistemaLocais* s, int id1, int id2, float peso) {
     if (!s || id1 < 0 || id2 < 0) return;
     grafo_inserir_aresta(s->grafo, id1, id2, peso);
 }
 
-void sistema_remover_aresta(SistemaLocais* s, const char* nome1, const char* nome2) {
+void sistema_remover_caminho(SistemaLocais* s, const char* nome1, const char* nome2) {
     if (!s || !nome1 || !nome2) return;
     int id1 = abb_buscar_id(s->abb, (char*)nome1);
     int id2 = abb_buscar_id(s->abb, (char*)nome2);
@@ -47,7 +47,7 @@ void sistema_remover_aresta(SistemaLocais* s, const char* nome1, const char* nom
     grafo_remover_aresta(s->grafo, id1, id2);
 }
 
-void sistema_remover_aresta_por_id(SistemaLocais* s, int id1, int id2) {
+void sistema_remover_caminho_por_id(SistemaLocais* s, int id1, int id2) {
     if (!s || id1 < 0 || id2 < 0) return;
     grafo_remover_aresta(s->grafo, id1, id2);
 }
@@ -64,6 +64,7 @@ void sistema_remover_local_por_id(SistemaLocais* s, int id) {
     grafo_remover_vertice(s->grafo, id);
     // Remover do ABB não implementado (complexo)
 }
+
 int sistema_buscar_id(SistemaLocais* s, const char* nome) {
     if (!s || !nome) return -1;
     return abb_buscar_id(s->abb, (char*)nome);
@@ -88,7 +89,7 @@ void sistema_imprimir_locais(SistemaLocais* s) {
 }
 
 
-void sistema_imprimir_grafo(SistemaLocais* s) {
+void sistema_imprimir_mapa(SistemaLocais* s) {
     if (!s) return;
     grafo_imprimir_adjacencias(s->grafo);
 }
@@ -98,7 +99,18 @@ int sistema_calcular_menor_caminho(SistemaLocais* s, const char* nome1, const ch
     int id1 = abb_buscar_id(s->abb, (char*)nome1);
     int id2 = abb_buscar_id(s->abb, (char*)nome2);
     if (id1 == -1 || id2 == -1) return 0;
-    return grafo_dijkstra(s->grafo, id1, id2);
+
+    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+
+    return resultado;
+}
+
+int sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
+    if (!s || id1 < 0 || id2 < 0) return 0;
+
+    int resultado = grafo_dijkstra(s->grafo, id1, id2);
+    
+    return resultado;
 }
 
 int sistema_calcular_agm(SistemaLocais* s) {
