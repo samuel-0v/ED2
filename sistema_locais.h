@@ -28,9 +28,6 @@ void sistema_calcular_agm(SistemaLocais* s);
 
 void sistema_liberar(SistemaLocais* s);
 
-void exibir_menu();
-void exibir_menu_expandido();
-int menu_expandido(SistemaLocais* s);
 void ler_arquivo(SistemaLocais* s, const char* nome_arquivo);
 
 

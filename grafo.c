@@ -71,8 +71,6 @@ int grafo_inserir_aresta(Grafo* g, int v1, int v2, float peso) {
             return 0;
     }
 
-
-
     Vertice* vtc = vertice_buscar(g, v1);
     if (!vtc) return 0;
     if (aresta_existe(vtc,v2)) return 0;
@@ -270,7 +268,6 @@ int grafo_dijkstra(Grafo* g, int inicio_id, int destino_id, char** nomes, int ma
     }
 
     if (dist[destino_id] == FLT_MAX) {
-        printf("\n  Nao existe caminho entre os locais informados.\n");
         free(dist);
         free(ant);
         free(visitado);
@@ -379,6 +376,15 @@ int grafo_prim(Grafo* g, char** nomes, int max_nomes) {
 
     double custo_total = 0;
     int num_arestas = 0;
+
+    //verificar se a AGM é completa (todos os vértices estão conectados)
+    for (i = 0; i < NV; i++) {
+        if (pai[i] == -1) {
+            free(dist);
+            free(pai);
+            return 0;
+        }
+    }
 
     printf("\n========================================\n");
     printf("    ARVORE GERADORA MINIMA (Prim)       \n");

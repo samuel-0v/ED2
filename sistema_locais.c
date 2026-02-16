@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "sistema_locais.h"
 
 struct sistema_locais {
@@ -16,6 +17,13 @@ static void msg_erro( char* msg) {
 
 static void msg_sucesso( char* msg) {
     printf("%s\n", msg);
+}
+
+// Função para converter string para maiúscula (para padronização)
+static void string_maiuscula(char* str) {
+    for (int i = 0; str[i]; i++) {
+        str[i] = toupper((unsigned char)str[i]);
+    }
 }
 
 // Constroi array de nomes indexado por ID (para exibição)
@@ -57,6 +65,9 @@ void sistema_inserir_local(SistemaLocais* s, char* nome) {
         msg_erro("Sistema ou nome do local é inválido.");
         return;
     }
+
+    string_maiuscula(nome);
+
     if (abb_buscar_id_por_nome(*(s->abb), nome) != -1) {
         char buffer[128];
         snprintf(buffer, sizeof(buffer), "Local '%s' já existe.", nome);
@@ -86,6 +97,9 @@ void sistema_inserir_caminho(SistemaLocais* s,  char* nome1,  char* nome2, float
         return;
     }
 
+    string_maiuscula(nome1);
+    string_maiuscula(nome2);
+
     int id1 = abb_buscar_id_por_nome(*(s->abb), nome1);
     int id2 = abb_buscar_id_por_nome(*(s->abb), nome2);
     if (id1 == -1 || id2 == -1) {
@@ -107,83 +121,112 @@ void sistema_inserir_caminho(SistemaLocais* s,  char* nome1,  char* nome2, float
 // Inserção de caminho por ID
 void sistema_inserir_caminho_por_id(SistemaLocais* s, int id1, int id2, float peso) {
     if (!s || id1 < 0 || id2 < 0) {
-        printf("Erro: Sistema ou IDs inválidos.\n");
+        msg_erro("Erro: Sistema ou IDs inválidos.");
         return;
     }
     int resultado = grafo_inserir_aresta(s->grafo, id1, id2, peso);
     if (resultado) {
-        printf("Caminho entre %s e %s inserido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Caminho entre %s e %s inserido com sucesso.", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        msg_sucesso(buffer);
     } else {
-        printf("Erro: Falha ao inserir caminho entre %s e %s.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Erro: Falha ao inserir caminho entre %s e %s.", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        msg_erro(buffer);
     }
 }
 
 // Remoção de caminho (aresta)
 void sistema_remover_caminho(SistemaLocais* s,  char* nome1,  char* nome2) {
     if (!s || !nome1 || !nome2){
-        printf("Erro: Sistema ou nomes dos locais são inválidos.\n");
+        msg_erro("Erro: Sistema ou nomes dos locais são inválidos.");
         return;
     }
+
+    string_maiuscula(nome1);
+    string_maiuscula(nome2);
+    
     int id1 = abb_buscar_id_por_nome(*(s->abb), (char*)nome1);
     int id2 = abb_buscar_id_por_nome(*(s->abb), (char*)nome2);
     if (id1 == -1 || id2 == -1) {
-        printf("Erro: Um ou ambos os locais não foram encontrados.\n");
+        msg_erro("Erro: Um ou ambos os locais não foram encontrados.");
         return;
     }
     int resultado = grafo_remover_aresta(s->grafo, id1, id2);
     if(resultado) {
-        printf("Caminho entre %s e %s removido com sucesso.\n", nome1, nome2);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Caminho entre %s e %s removido com sucesso.", nome1, nome2);
+        msg_sucesso(buffer);
     } else {
-        printf("Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.\n", nome1, nome2);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.", nome1, nome2);
+        msg_erro(buffer);
     }
 }
 
 // Remoção de caminho (aresta) por ID
 void sistema_remover_caminho_por_id(SistemaLocais* s, int id1, int id2) {
     if (!s || id1 < 0 || id2 < 0){
-        printf("Erro: Sistema ou IDs inválidos.\n");
+        msg_erro("Erro: Sistema ou IDs inválidos.");
         return;
     }
     int resultado = grafo_remover_aresta(s->grafo, id1, id2);
     if(resultado) {
-        printf("Caminho entre %s e %s removido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Caminho entre %s e %s removido com sucesso.", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        msg_sucesso(buffer);
     } else {
-        printf("Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.\n", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Falha ao remover caminho entre %s e %s. Verifique se os IDs existem e se o caminho existe.", abb_buscar_nome_por_id(*(s->abb), id1), abb_buscar_nome_por_id(*(s->abb), id2));
+        msg_erro(buffer);
     }
 }
 
 // Remoção de local (vértice) por nome
 void sistema_remover_local(SistemaLocais* s,  char* nome) {
     if (!s || !nome){
-        printf("Erro: Sistema ou nome do local é inválido.\n");
+        msg_erro("Erro: Sistema ou nome do local é inválido.");
         return;
     }
+
+    string_maiuscula(nome);
+
     int id = abb_buscar_id_por_nome(*(s->abb), (char*)nome);
     if (id == -1) {
-        printf("Erro: Local '%s' não encontrado.\n", nome);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Erro: Local '%s' não encontrado.", nome);
+        msg_erro(buffer);
         return;
     }
     int resultado_grafo = grafo_remover_vertice(s->grafo, id);
     int resultado_abb = abb_remover(s->abb, (char*)nome);
     if(resultado_grafo && resultado_abb) {
-        printf("Local '%s' removido com sucesso.\n", nome);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Local '%s' removido com sucesso.", nome);
+        msg_sucesso(buffer);
     } else {
-        printf("Falha ao remover local '%s'. Verifique se o local existe.\n", nome);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Falha ao remover local '%s'. Verifique se o local existe.", nome);
+        msg_erro(buffer);
     }
 }
 
 // Remoção de local (vértice) por ID
 void sistema_remover_local_por_id(SistemaLocais* s, int id) {
     if (!s || id < 0) {
-        printf("Erro: Sistema ou ID inválido.\n");
+        msg_erro("Erro: Sistema ou ID inválido.");
         return;
     }
     int resultado_grafo = grafo_remover_vertice(s->grafo, id);
     int resultado_abb = abb_remover(s->abb, (char*)abb_buscar_nome_por_id(*(s->abb), id));
     if(resultado_grafo && resultado_abb) {
-        printf("Local com '%s' removido com sucesso.\n", abb_buscar_nome_por_id(*(s->abb), id));
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Local com ID '%d' removido com sucesso.", id);
+        msg_sucesso(buffer);
     } else {
-        printf("Falha ao remover local com ID '%d'. Verifique se o local existe.\n", id);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Falha ao remover local com ID '%d'. Verifique se o local existe.", id);
+        msg_erro(buffer);
     }
 }
 
@@ -192,6 +235,9 @@ int sistema_buscar_id(SistemaLocais* s,  char* nome) {
     if (!s || !nome) {
         return -1;
     }
+
+    string_maiuscula(nome);
+
     int id = abb_buscar_id_por_nome(*(s->abb), (char*)nome);
 
     return id;
@@ -213,7 +259,7 @@ char* sistema_buscar_nome(SistemaLocais* s, int id) {
 // Impressão dos locais cadastrados
 void sistema_imprimir_locais(SistemaLocais* s) {
     if (!s){
-        printf("Erro: Sistema inválido.\n");
+        msg_erro("Erro: Sistema inválido.");
         return;
     }
     printf("\n========================================\n");
@@ -226,17 +272,21 @@ void sistema_imprimir_locais(SistemaLocais* s) {
 // Cálculo do menor caminho entre dois locais dijkstra
 void sistema_calcular_menor_caminho(SistemaLocais* s,  char* nome1,  char* nome2) {
     if (!s || !nome1 || !nome2){
-        printf("Erro: Sistema ou nomes dos locais são inválidos.\n");
+        msg_erro("Erro: Sistema ou nomes dos locais são inválidos.");
         return;
     }
     if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
-        printf("Grafo vazio ou inexistente. Não é possível calcular o menor caminho.\n");
+        msg_erro("Grafo vazio ou inexistente. Não é possível calcular o menor caminho.");
         return;
     }
+
+    string_maiuscula(nome1);
+    string_maiuscula(nome2);
+
     int id1 = abb_buscar_id_por_nome(*(s->abb), (char*)nome1);
     int id2 = abb_buscar_id_por_nome(*(s->abb), (char*)nome2);
     if (id1 == -1 || id2 == -1){
-        printf("Erro: Um ou ambos os locais não foram encontrados.\n");
+        msg_erro("Erro: Um ou ambos os locais não foram encontrados.");
         return;
     }
 
@@ -246,14 +296,16 @@ void sistema_calcular_menor_caminho(SistemaLocais* s,  char* nome1,  char* nome2
     free(mapa);
 
     if(!resultado) {
-        printf("  Nao foi possivel encontrar rota de %s para %s.\n", nome1, nome2);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "  Nao foi possivel encontrar rota de %s para %s.", nome1, nome2);
+        msg_erro(buffer);
     }
 }
 
 // Cálculo do menor caminho por ID
 void sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
     if (!s || id1 < 0 || id2 < 0) {
-        printf("Erro: Sistema ou IDs inválidos.\n");
+        msg_erro("Erro: Sistema ou IDs inválidos.");
         return;
     }
 
@@ -263,18 +315,20 @@ void sistema_calcular_menor_caminho_por_id(SistemaLocais* s, int id1, int id2) {
     free(mapa);
 
     if(!resultado) {
-        printf("  Nao foi possivel encontrar rota entre os IDs %d e %d.\n", id1, id2);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "  Nao foi possivel encontrar rota entre os IDs %d e %d.", id1, id2);
+        msg_erro(buffer);
     }
 }
 
 // Cálculo da AGM do grafo
 void sistema_calcular_agm(SistemaLocais* s) {
     if (!s) {
-        printf("Erro: Sistema inválido.\n");
+        msg_erro("Erro: Sistema inválido.");
         return;
     }
      if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
-        printf("Grafo vazio ou inexistente. Não é possível calcular a AGM.\n");
+        msg_erro("Grafo vazio ou inexistente. Não é possível calcular a AGM.");
         return;
     }
 
@@ -284,7 +338,7 @@ void sistema_calcular_agm(SistemaLocais* s) {
     free(mapa);
 
     if (!resultado) {
-        printf("  Erro ao calcular a AGM.\n");
+        msg_erro("Erro ao calcular a AGM.");
         return;
     }
 }
@@ -292,11 +346,11 @@ void sistema_calcular_agm(SistemaLocais* s) {
 // Impressão do mapa (grafo)
 void sistema_imprimir_mapa(SistemaLocais* s) {
     if (!s) {
-        printf("Erro: Sistema inválido.\n");
+        msg_erro("Erro: Sistema inválido.");
         return;
     }
     if (!s->grafo || grafo_num_vertices(s->grafo) == 0) {
-        printf("Grafo vazio ou inexistente. Não há adjacências para exibir.\n");
+        msg_erro("Grafo vazio ou inexistente. Não há adjacências para exibir.");
         return;
     }
     int tam;
@@ -308,7 +362,7 @@ void sistema_imprimir_mapa(SistemaLocais* s) {
 // Liberação do sistema
 void sistema_liberar(SistemaLocais* s) {
     if (!s){
-        printf("Erro: Sistema já liberado.\n");
+        msg_erro("Erro: Sistema já liberado.");
         return;
     }
     abb_liberar(s->abb);
@@ -316,217 +370,13 @@ void sistema_liberar(SistemaLocais* s) {
     free(s);
 }
 
-// Função para exibir o menu principal
-void exibir_menu() {
-    printf("\n========================================\n");
-    printf("   SISTEMA DE ROTAS URBANAS (Uberlandia)\n");
-    printf("========================================\n");
-    printf("  [1] Ler arquivo de entrada\n");
-    printf("  [2] Buscar local pelo nome\n");
-    printf("  [3] Listar todos os locais\n");
-    printf("  [4] Buscar menor rota entre dois locais\n");
-    printf("  [5] Exibir todas as rotas diretas\n");
-    printf("  [6] Arvore Geradora Minima (AGM)\n");
-    printf("  [7] Expandir menu\n");
-    printf("  [0] Encerrar o programa\n");
-    printf("========================================\n");
-    printf("  Escolha uma opcao: ");
-}
-
-// Função para exibir o menu expandido
-void exibir_menu_expandido() {
-    printf("\n+--------------------------------------+\n");
-    printf("|          MENU EXPANDIDO              |\n");
-    printf("+--------------------------------------+\n");
-    printf("  [1]  Inserir local\n");
-    printf("  [2]  Remover local (por nome)\n");
-    printf("  [3]  Remover local (por ID)\n");
-    printf("  [4]  Inserir caminho (por nome)\n");
-    printf("  [5]  Inserir caminho (por ID)\n");
-    printf("  [6]  Remover caminho (por nome)\n");
-    printf("  [7]  Remover caminho (por ID)\n");
-    printf("  [8]  Buscar ID por nome\n");
-    printf("  [9]  Buscar nome por ID\n");
-    printf("  [10] Menor caminho por ID\n");
-    printf("  [11] Exibir todas as rotas diretas\n");
-    printf("  [12] Arvore Geradora Minima (AGM)\n");
-    printf("  [0]  Voltar ao menu principal\n");
-    printf("+--------------------------------------+\n");
-    printf("  Escolha uma opcao: ");
-}
-
-// Loop do menu expandido
-int menu_expandido(SistemaLocais* s) {
-    int sub;
-    do {
-        exibir_menu_expandido();
-        if (scanf("%d", &sub) != 1) {
-            while (getchar() != '\n');
-            printf("\n  Entrada invalida.\n");
-            continue;
-        }
-
-        switch (sub) {
-            case 1: {
-                printf("\n  Nome do local: ");
-                char nome[100];
-                scanf("%s", nome);
-                sistema_inserir_local(s, nome);
-                break;
-            }
-            case 2: {
-                printf("\n  Nome do local a remover: ");
-                char nome[100];
-                scanf("%s", nome);
-                sistema_remover_local(s, nome);
-                break;
-            }
-            case 3: {
-                printf("\n  ID do local a remover: ");
-                int id;
-                if (scanf("%d", &id) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                sistema_remover_local_por_id(s, id);
-                break;
-            }
-            case 4: {
-                printf("\n  Nome do local de ORIGEM:  ");
-                char n1[100];
-                scanf("%s", n1);
-                printf("  Nome do local de DESTINO: ");
-                char n2[100];
-                scanf("%s", n2);
-                printf("  Peso (distancia): ");
-                float peso;
-                if (scanf("%f", &peso) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                sistema_inserir_caminho(s, n1, n2, peso);
-                break;
-            }
-            case 5: {
-                printf("\n  ID de ORIGEM:  ");
-                int id1, id2;
-                if (scanf("%d", &id1) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                printf("  ID de DESTINO: ");
-                if (scanf("%d", &id2) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                printf("  Peso (distancia): ");
-                float peso;
-                if (scanf("%f", &peso) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                sistema_inserir_caminho_por_id(s, id1, id2, peso);
-                break;
-            }
-            case 6: {
-                printf("\n  Nome do local de ORIGEM:  ");
-                char n1[100];
-                scanf("%s", n1);
-                printf("  Nome do local de DESTINO: ");
-                char n2[100];
-                scanf("%s", n2);
-                sistema_remover_caminho(s, n1, n2);
-                break;
-            }
-            case 7: {
-                printf("\n  ID de ORIGEM:  ");
-                int id1, id2;
-                if (scanf("%d", &id1) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                printf("  ID de DESTINO: ");
-                if (scanf("%d", &id2) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                sistema_remover_caminho_por_id(s, id1, id2);
-                break;
-            }
-            case 8: {
-                printf("\n  Nome do local: ");
-                char nome[100];
-                scanf("%s", nome);
-                int id = sistema_buscar_id(s, nome);
-                if (id == -1)
-                    printf("  Local '%s' nao encontrado.\n", nome);
-                else
-                    printf("  %-20s  ID: %d\n", nome, id);
-                break;
-            }
-            case 9: {
-                printf("\n  ID do local: ");
-                int id;
-                if (scanf("%d", &id) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                char* nome = sistema_buscar_nome(s, id);
-                if (!nome)
-                    printf("  Local com ID %d nao encontrado.\n", id);
-                else
-                    printf("  ID %-5d  Nome: %s\n", id, nome);
-                break;
-            }
-            case 10: {
-                printf("\n  ID de ORIGEM:  ");
-                int id1, id2;
-                if (scanf("%d", &id1) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                printf("  ID de DESTINO: ");
-                if (scanf("%d", &id2) != 1) {
-                    while (getchar() != '\n');
-                    printf("  Entrada invalida.\n");
-                    break;
-                }
-                sistema_calcular_menor_caminho_por_id(s, id1, id2);
-                break;
-            }
-            case 11:
-                sistema_imprimir_mapa(s);
-                break;
-
-            case 12:
-                sistema_calcular_agm(s);
-                break;
-            case 0:
-                printf("\n  Voltando ao menu principal...\n");
-                break;
-            default:
-                printf("\n  Opcao invalida! Escolha entre 0 e 10.\n");
-        }
-    } while (sub != 0);
-
-    return 0;
-}
-
-
 // Função para ler o arquivo dados.txt
 void ler_arquivo(SistemaLocais* sistema, const char* nome_arquivo) {
     FILE *arq = fopen(nome_arquivo, "r");
     if (arq == NULL) {
-        printf("Erro: Nao foi possivel abrir %s. Verifique se o arquivo esta na pasta correta.\n", nome_arquivo);
+        char buffer[128];
+        snprintf(buffer, sizeof(buffer), "Erro: Nao foi possivel abrir %s. Verifique se o arquivo esta na pasta correta.", nome_arquivo);
+        msg_erro(buffer);
         return;
     }
 
@@ -555,5 +405,5 @@ void ler_arquivo(SistemaLocais* sistema, const char* nome_arquivo) {
     }
 
     fclose(arq);
-    printf("Dados carregados com sucesso!\n");
+    msg_sucesso("Dados carregados com sucesso!");
 }
